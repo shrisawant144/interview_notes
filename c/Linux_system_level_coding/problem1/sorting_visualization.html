@@ -1,0 +1,2412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sorting Visual Playground</title>
+  <style>
+    :root {
+      --bg-1: #fff4dd;
+      --bg-2: #f7d8b3;
+      --card: rgba(255, 251, 243, 0.88);
+      --card-strong: rgba(255, 248, 236, 0.96);
+      --ink: #3c2a21;
+      --muted: #735a48;
+      --line: rgba(115, 90, 72, 0.16);
+      --base: #3b82f6;
+      --base-2: #2563eb;
+      --active: #f97316;
+      --focus: #facc15;
+      --sorted: #16a34a;
+      --panel-shadow: 0 18px 45px rgba(102, 67, 45, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Avenir Next", "Trebuchet MS", "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(255, 255, 255, 0.85), transparent 32%),
+        radial-gradient(circle at bottom right, rgba(255, 226, 171, 0.65), transparent 34%),
+        linear-gradient(140deg, var(--bg-1), var(--bg-2));
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      inset: auto;
+      border-radius: 999px;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.55;
+    }
+
+    body::before {
+      width: 300px;
+      height: 300px;
+      top: -80px;
+      right: -60px;
+      background: radial-gradient(circle, rgba(251, 191, 36, 0.34), transparent 70%);
+    }
+
+    body::after {
+      width: 360px;
+      height: 360px;
+      bottom: -120px;
+      left: -120px;
+      background: radial-gradient(circle, rgba(59, 130, 246, 0.18), transparent 72%);
+    }
+
+    .page {
+      position: relative;
+      z-index: 1;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 28px 20px 34px;
+    }
+
+    .hero {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 20px;
+      padding: 26px 26px 22px;
+      border: 1px solid rgba(126, 85, 52, 0.12);
+      border-radius: 28px;
+      background: linear-gradient(145deg, rgba(255, 251, 244, 0.95), rgba(255, 241, 214, 0.86));
+      box-shadow: var(--panel-shadow);
+    }
+
+    .eyebrow {
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #b45309;
+    }
+
+    .hero h1 {
+      margin: 0;
+      font-size: clamp(2rem, 4vw, 3.5rem);
+      line-height: 0.95;
+    }
+
+    .hero p {
+      margin: 0;
+      max-width: 72ch;
+      font-size: 1rem;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 360px minmax(0, 1fr);
+      gap: 20px;
+    }
+
+    .panel {
+      border: 1px solid rgba(126, 85, 52, 0.12);
+      border-radius: 28px;
+      background: var(--card);
+      box-shadow: var(--panel-shadow);
+      backdrop-filter: blur(14px);
+    }
+
+    .control-panel {
+      display: grid;
+      gap: 18px;
+      align-content: start;
+      padding: 22px;
+    }
+
+    .algorithm-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .algorithm-button {
+      border: 0;
+      border-radius: 999px;
+      padding: 10px 14px;
+      font: inherit;
+      font-weight: 700;
+      color: #5f4639;
+      background: rgba(255, 255, 255, 0.78);
+      box-shadow: inset 0 0 0 1px rgba(117, 92, 72, 0.12);
+      cursor: pointer;
+      transition: transform 180ms ease, background 180ms ease, color 180ms ease;
+    }
+
+    .algorithm-button:hover,
+    .algorithm-button:focus-visible {
+      outline: none;
+      transform: translateY(-1px);
+      background: rgba(255, 248, 234, 0.98);
+    }
+
+    .algorithm-button.is-selected {
+      color: white;
+      background: linear-gradient(135deg, #ea580c, #f59e0b);
+      box-shadow: 0 12px 22px rgba(234, 88, 12, 0.2);
+    }
+
+    .story-card {
+      display: grid;
+      gap: 10px;
+      padding: 18px;
+      border-radius: 22px;
+      background: var(--card-strong);
+      box-shadow: inset 0 0 0 1px rgba(126, 85, 52, 0.08);
+    }
+
+    .story-card h2 {
+      margin: 0;
+      font-size: 1.5rem;
+    }
+
+    .story-card .tagline {
+      margin: 0;
+      font-weight: 700;
+      color: #9a3412;
+    }
+
+    .story-card .story,
+    .story-card .watch {
+      margin: 0;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pill {
+      padding: 8px 11px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      background: rgba(255, 235, 205, 0.8);
+      color: #7c4a17;
+    }
+
+    .controls {
+      display: grid;
+      gap: 14px;
+      padding: 16px 18px 18px;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.72);
+      box-shadow: inset 0 0 0 1px rgba(126, 85, 52, 0.08);
+    }
+
+    .control-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .control-buttons button {
+      flex: 1 1 110px;
+      border: 0;
+      border-radius: 16px;
+      padding: 11px 14px;
+      font: inherit;
+      font-weight: 700;
+      color: white;
+      background: linear-gradient(135deg, #2563eb, #0f766e);
+      cursor: pointer;
+      transition: transform 180ms ease, filter 180ms ease;
+    }
+
+    .control-buttons button:hover,
+    .control-buttons button:focus-visible {
+      outline: none;
+      transform: translateY(-1px);
+      filter: brightness(1.05);
+    }
+
+    .slider-block {
+      display: grid;
+      gap: 7px;
+    }
+
+    .slider-block label {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.93rem;
+      font-weight: 700;
+      color: #6d4f3e;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: #ea580c;
+      cursor: pointer;
+    }
+
+    .step-card {
+      display: grid;
+      gap: 7px;
+      padding: 16px 18px;
+      border-radius: 22px;
+      background: linear-gradient(145deg, rgba(255, 246, 227, 0.92), rgba(255, 255, 255, 0.88));
+      box-shadow: inset 0 0 0 1px rgba(126, 85, 52, 0.08);
+    }
+
+    .step-count {
+      font-size: 0.85rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #9a3412;
+    }
+
+    .step-message {
+      margin: 0;
+      min-height: 66px;
+      line-height: 1.58;
+      color: var(--ink);
+    }
+
+    .viz-panel {
+      display: grid;
+      gap: 18px;
+      padding: 22px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      color: #6a5447;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+    }
+
+    .legend-swatch.base {
+      background: var(--base);
+    }
+
+    .legend-swatch.active {
+      background: var(--active);
+    }
+
+    .legend-swatch.focus {
+      background: var(--focus);
+    }
+
+    .legend-swatch.sorted {
+      background: var(--sorted);
+    }
+
+    .array-stage {
+      position: relative;
+      overflow: hidden;
+      min-height: 390px;
+      padding: 18px 16px 22px;
+      border-radius: 28px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.8), rgba(255, 249, 238, 0.92)),
+        linear-gradient(0deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.7));
+      box-shadow: inset 0 0 0 1px rgba(126, 85, 52, 0.08);
+    }
+
+    .array-stage::before {
+      content: "";
+      position: absolute;
+      inset: 18px 16px 22px;
+      border-radius: 22px;
+      background-image: linear-gradient(to top, rgba(83, 57, 37, 0.06) 1px, transparent 1px);
+      background-size: 100% 52px;
+      pointer-events: none;
+    }
+
+    .bar-stage {
+      position: relative;
+      height: 340px;
+    }
+
+    .bar-wrapper {
+      position: absolute;
+      bottom: 0;
+      padding: 0 6px;
+      transition:
+        left 620ms cubic-bezier(0.23, 1, 0.32, 1),
+        width 620ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    .bar {
+      position: relative;
+      height: 120px;
+      width: 100%;
+      border-radius: 20px 20px 12px 12px;
+      background: linear-gradient(180deg, var(--base), var(--base-2));
+      box-shadow: 0 16px 24px rgba(37, 99, 235, 0.18);
+      transition:
+        height 620ms cubic-bezier(0.23, 1, 0.32, 1),
+        background 220ms ease,
+        box-shadow 220ms ease,
+        transform 220ms ease;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 12px;
+    }
+
+    .bar::before {
+      content: "";
+      position: absolute;
+      inset: 10px 10px auto;
+      height: 22%;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.45), transparent);
+      opacity: 0.85;
+    }
+
+    .bar-value {
+      position: relative;
+      z-index: 1;
+      font-weight: 900;
+      font-size: 1.02rem;
+      color: white;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+    }
+
+    .bar-index {
+      margin-top: 8px;
+      text-align: center;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #8a6f5f;
+    }
+
+    .bar-wrapper.is-active .bar {
+      background: linear-gradient(180deg, #fb923c, var(--active));
+      box-shadow: 0 16px 24px rgba(249, 115, 22, 0.22);
+      transform: translateY(-6px);
+    }
+
+    .bar-wrapper.is-focus .bar {
+      background: linear-gradient(180deg, #fde68a, var(--focus));
+      box-shadow: 0 18px 26px rgba(250, 204, 21, 0.24);
+      transform: translateY(-10px) scale(1.02);
+    }
+
+    .bar-wrapper.is-focus .bar-value {
+      color: #493103;
+      text-shadow: none;
+    }
+
+    .bar-wrapper.is-sorted .bar {
+      background: linear-gradient(180deg, #4ade80, var(--sorted));
+      box-shadow: 0 16px 24px rgba(22, 163, 74, 0.22);
+    }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      min-height: 24px;
+    }
+
+    .meta-pill {
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.74);
+      color: #6f5646;
+      font-size: 0.9rem;
+      font-weight: 700;
+      box-shadow: inset 0 0 0 1px rgba(126, 85, 52, 0.08);
+    }
+
+    .explain-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+      gap: 14px;
+    }
+
+    .logic-card,
+    .code-card,
+    .vars-panel {
+      display: grid;
+      gap: 12px;
+      padding: 18px;
+      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.72);
+      box-shadow: inset 0 0 0 1px rgba(126, 85, 52, 0.08);
+    }
+
+    .logic-heading,
+    .vars-panel h3,
+    .code-card h3 {
+      margin: 0;
+      font-size: 0.95rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #9a3412;
+    }
+
+    .logic-phase {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .logic-block {
+      display: grid;
+      gap: 5px;
+      padding: 12px 14px;
+      border-radius: 18px;
+      background: rgba(255, 250, 240, 0.92);
+      box-shadow: inset 0 0 0 1px rgba(126, 85, 52, 0.08);
+    }
+
+    .logic-label {
+      font-size: 0.78rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #9a3412;
+    }
+
+    .logic-text {
+      margin: 0;
+      line-height: 1.55;
+      color: var(--ink);
+    }
+
+    .vars-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(94px, 1fr));
+      gap: 10px;
+    }
+
+    .var-box {
+      display: grid;
+      gap: 6px;
+      padding: 12px 10px;
+      border-radius: 16px;
+      background: rgba(255, 248, 233, 0.96);
+      color: #5f4639;
+      box-shadow: inset 0 0 0 1px rgba(126, 85, 52, 0.08);
+    }
+
+    .var-name {
+      font-size: 0.78rem;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #9a3412;
+    }
+
+    .var-value {
+      font-size: 1rem;
+      font-weight: 800;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+
+    .code-list {
+      display: grid;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .code-line {
+      display: grid;
+      grid-template-columns: 28px minmax(0, 1fr);
+      gap: 10px;
+      align-items: start;
+      padding: 10px 12px;
+      border-radius: 16px;
+      background: rgba(255, 250, 240, 0.92);
+      color: #6a5447;
+      box-shadow: inset 0 0 0 1px rgba(126, 85, 52, 0.08);
+      transition: background 180ms ease, transform 180ms ease, box-shadow 180ms ease, color 180ms ease;
+    }
+
+    .code-line.is-active {
+      background: linear-gradient(145deg, rgba(255, 233, 184, 0.98), rgba(255, 247, 214, 0.98));
+      color: var(--ink);
+      box-shadow: inset 0 0 0 1px rgba(234, 88, 12, 0.18);
+      transform: translateY(-1px);
+    }
+
+    .code-number {
+      font-weight: 900;
+      color: #b45309;
+    }
+
+    .code-text {
+      font-family: "Iosevka Term", "Fira Code", "Cascadia Code", monospace;
+      font-size: 0.94rem;
+      line-height: 1.45;
+      white-space: pre-wrap;
+    }
+
+    .aux-panel {
+      display: grid;
+      gap: 12px;
+      min-height: 120px;
+      padding: 18px;
+      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.72);
+      box-shadow: inset 0 0 0 1px rgba(126, 85, 52, 0.08);
+    }
+
+    .aux-panel.hidden {
+      display: none;
+    }
+
+    .aux-panel h3 {
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    .aux-note {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .aux-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+      gap: 10px;
+    }
+
+    .aux-box {
+      display: grid;
+      gap: 6px;
+      padding: 12px 10px;
+      border-radius: 16px;
+      background: rgba(255, 248, 233, 0.96);
+      color: #5f4639;
+      box-shadow: inset 0 0 0 1px rgba(126, 85, 52, 0.08);
+    }
+
+    .aux-box.is-accent {
+      background: linear-gradient(145deg, rgba(255, 231, 184, 0.98), rgba(255, 244, 212, 0.98));
+      box-shadow: inset 0 0 0 1px rgba(234, 88, 12, 0.18);
+    }
+
+    .aux-label {
+      font-size: 0.8rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #9a3412;
+    }
+
+    .aux-value {
+      font-size: 1rem;
+      font-weight: 800;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+
+    @media (max-width: 980px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .explain-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .control-panel,
+      .viz-panel {
+        padding: 18px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page {
+        padding: 18px 14px 26px;
+      }
+
+      .hero,
+      .panel {
+        border-radius: 22px;
+      }
+
+      .array-stage {
+        min-height: 340px;
+        padding: 14px 12px 18px;
+      }
+
+      .bar-stage {
+        height: 290px;
+      }
+
+      .bar-wrapper {
+        padding: 0 4px;
+      }
+
+      .bar-value {
+        font-size: 0.92rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="hero">
+      <div class="eyebrow">Sorting Playground</div>
+      <h1>Watch the Numbers Dance</h1>
+      <p>
+        Pick a sorting algorithm, press play, and watch the bars move. The colors tell the story:
+        orange bars are being compared, yellow bars are the star of the current step, and green bars
+        are already safely sorted.
+      </p>
+    </header>
+
+    <main class="layout">
+      <section class="panel control-panel">
+        <div class="algorithm-grid" id="algorithmGrid"></div>
+
+        <section class="story-card">
+          <h2 id="algoTitle"></h2>
+          <p class="tagline" id="algoTagline"></p>
+          <p class="story" id="algoStory"></p>
+          <p class="watch" id="algoWatch"></p>
+          <div class="pill-row" id="algoPills"></div>
+        </section>
+
+        <section class="controls">
+          <div class="control-buttons">
+            <button type="button" id="prevButton">Previous</button>
+            <button type="button" id="playButton">Play</button>
+            <button type="button" id="nextButton">Next</button>
+            <button type="button" id="restartButton">Restart</button>
+          </div>
+
+          <div class="slider-block">
+            <label for="speedSlider">
+              <span>Animation Speed</span>
+              <span id="speedValue">1200 ms</span>
+            </label>
+            <input id="speedSlider" type="range" min="400" max="3000" step="100" value="1200">
+          </div>
+
+          <div class="slider-block">
+            <label for="frameSlider">
+              <span>Step Scrubber</span>
+              <span id="frameValue">1 / 1</span>
+            </label>
+            <input id="frameSlider" type="range" min="0" max="0" step="1" value="0">
+          </div>
+        </section>
+
+        <section class="step-card">
+          <div class="step-count" id="stepCount">Step 1 of 1</div>
+          <p class="step-message" id="stepMessage"></p>
+        </section>
+      </section>
+
+      <section class="panel viz-panel">
+        <div class="legend">
+          <div class="legend-item"><span class="legend-swatch base"></span>Just waiting</div>
+          <div class="legend-item"><span class="legend-swatch active"></span>Being compared</div>
+          <div class="legend-item"><span class="legend-swatch focus"></span>Main number to watch</div>
+          <div class="legend-item"><span class="legend-swatch sorted"></span>Already in final place</div>
+        </div>
+
+        <div class="array-stage">
+          <div class="bar-stage" id="barStage"></div>
+        </div>
+
+        <div class="meta-strip" id="metaStrip"></div>
+
+        <div class="explain-grid">
+          <section class="logic-card">
+            <div class="logic-heading">Slow Motion Logic</div>
+            <p class="logic-phase" id="logicPhase"></p>
+
+            <div class="logic-block">
+              <div class="logic-label">Question</div>
+              <p class="logic-text" id="logicQuestion"></p>
+            </div>
+
+            <div class="logic-block">
+              <div class="logic-label">Answer</div>
+              <p class="logic-text" id="logicAnswer"></p>
+            </div>
+
+            <div class="logic-block">
+              <div class="logic-label">Why It Does That</div>
+              <p class="logic-text" id="logicWhy"></p>
+            </div>
+          </section>
+
+          <section class="code-card">
+            <h3>Pseudocode</h3>
+            <div class="code-list" id="codeList"></div>
+          </section>
+        </div>
+
+        <section class="vars-panel">
+          <h3>Variables Right Now</h3>
+          <div class="vars-grid" id="varsGrid"></div>
+        </section>
+
+        <section class="aux-panel hidden" id="auxPanel"></section>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const algorithmGrid = document.getElementById("algorithmGrid");
+    const algoTitle = document.getElementById("algoTitle");
+    const algoTagline = document.getElementById("algoTagline");
+    const algoStory = document.getElementById("algoStory");
+    const algoWatch = document.getElementById("algoWatch");
+    const algoPills = document.getElementById("algoPills");
+    const playButton = document.getElementById("playButton");
+    const prevButton = document.getElementById("prevButton");
+    const nextButton = document.getElementById("nextButton");
+    const restartButton = document.getElementById("restartButton");
+    const speedSlider = document.getElementById("speedSlider");
+    const speedValue = document.getElementById("speedValue");
+    const frameSlider = document.getElementById("frameSlider");
+    const frameValue = document.getElementById("frameValue");
+    const stepCount = document.getElementById("stepCount");
+    const stepMessage = document.getElementById("stepMessage");
+    const barStage = document.getElementById("barStage");
+    const metaStrip = document.getElementById("metaStrip");
+    const logicPhase = document.getElementById("logicPhase");
+    const logicQuestion = document.getElementById("logicQuestion");
+    const logicAnswer = document.getElementById("logicAnswer");
+    const logicWhy = document.getElementById("logicWhy");
+    const codeList = document.getElementById("codeList");
+    const varsGrid = document.getElementById("varsGrid");
+    const auxPanel = document.getElementById("auxPanel");
+
+    const barElements = new Map();
+    let currentAlgorithmKey = "insertion";
+    let currentFrames = [];
+    let currentStep = 0;
+    let playTimer = null;
+    let isPlaying = false;
+
+    function makeItems(values, prefix) {
+      return values.map((value, index) => ({
+        id: `${prefix}-${index}-${value}`,
+        value
+      }));
+    }
+
+    function cloneItems(items) {
+      return items.map((item) => ({ id: item.id, value: item.value }));
+    }
+
+    function idsFromIndices(items, indices = []) {
+      return indices
+        .filter((index) => index >= 0 && index < items.length)
+        .map((index) => items[index].id);
+    }
+
+    function range(start, end) {
+      const output = [];
+      for (let i = start; i <= end; i++) {
+        output.push(i);
+      }
+      return output;
+    }
+
+    function placeName(exp) {
+      if (exp === 1) {
+        return "ones";
+      }
+      if (exp === 10) {
+        return "tens";
+      }
+      if (exp === 100) {
+        return "hundreds";
+      }
+      return `${exp}s`;
+    }
+
+    function snapshot(frames, items, options = {}) {
+      frames.push({
+        items: cloneItems(items),
+        message: options.message || "",
+        activeIds: idsFromIndices(items, options.activeIndices),
+        focusIds: idsFromIndices(items, options.focusIndices),
+        sortedIds: idsFromIndices(items, options.sortedIndices),
+        meta: options.meta || [],
+        logic: options.logic || null,
+        vars: options.vars || [],
+        codeLines: options.codeLines || [],
+        aux: options.aux || null
+      });
+    }
+
+    function makeVars(values) {
+      return Object.entries(values)
+        .filter(([, value]) => value !== undefined && value !== null && value !== "")
+        .map(([label, value]) => ({
+          label,
+          value: String(value)
+        }));
+    }
+
+    function makeLogic(phase, question, answer, why) {
+      return { phase, question, answer, why };
+    }
+
+    function makeCountAux(counts, accentIndex = null, note = "") {
+      return {
+        title: "Count Boxes",
+        note,
+        entries: counts.map((count, index) => ({
+          label: String(index),
+          value: String(count),
+          accent: index === accentIndex
+        }))
+      };
+    }
+
+    function makeBucketAux(buckets, accentIndex = null, title = "Digit Buckets", note = "") {
+      return {
+        title,
+        note,
+        entries: buckets.map((bucket, index) => ({
+          label: String(index),
+          value: bucket.length ? bucket.map((item) => item.value).join(", ") : "empty",
+          accent: index === accentIndex
+        }))
+      };
+    }
+
+    function createInsertionFrames() {
+      const items = makeItems([5, 2, 4, 1, 3], "ins");
+      const frames = [];
+      const n = items.length;
+
+      snapshot(frames, items, {
+        logic: makeLogic(
+          "Start",
+          "What is already sorted?",
+          "The first card stands alone, so it counts as a tiny sorted group.",
+          "Insertion sort grows the sorted part from left to right, one card at a time."
+        ),
+        vars: makeVars({ n, i: "not started" }),
+        codeLines: [1],
+        message: "We start with a messy line. The first card is already a tiny sorted group.",
+        sortedIndices: [0]
+      });
+
+      for (let i = 1; i < n; i++) {
+        const key = items[i];
+        snapshot(frames, items, {
+          focusIndices: [i],
+          sortedIndices: range(0, i - 1),
+          meta: [{ label: "Key card", value: String(key.value) }],
+          logic: makeLogic(
+            "Pick the Key",
+            "Which number are we trying to place next?",
+            `The key is ${key.value}, taken from index ${i}.`,
+            "This key card will move left until everything before it is smaller or equal."
+          ),
+          vars: makeVars({ i, key: key.value, j: i - 1 }),
+          codeLines: [1, 2, 3],
+          message: `Pick ${key.value}. We will slide it left until it finds the correct home.`
+        });
+
+        let j = i - 1;
+        while (j >= 0 && items[j].value > key.value) {
+          snapshot(frames, items, {
+            activeIndices: [j, j + 1],
+            sortedIndices: range(0, i - 1),
+            meta: [{ label: "Key card", value: String(key.value) }],
+            logic: makeLogic(
+              "Compare Left Card",
+              `Is arr[j] bigger than the key? Is ${items[j].value} > ${key.value}?`,
+              `Yes. ${items[j].value} is bigger than ${key.value}.`,
+              "A bigger card cannot stay to the left of a smaller key, so it must shift right."
+            ),
+            vars: makeVars({ i, j, key: key.value, "arr[j]": items[j].value }),
+            codeLines: [4],
+            message: `${items[j].value} is bigger than ${key.value}, so ${items[j].value} moves one step right.`
+          });
+          items[j + 1] = items[j];
+          snapshot(frames, items, {
+            activeIndices: [j, j + 1],
+            sortedIndices: range(0, i - 1),
+            meta: [{ label: "Key card", value: String(key.value) }],
+            logic: makeLogic(
+              "Shift Right",
+              "What happens when the left value is too big?",
+              `Copy ${items[j + 1].value} from index ${j} into index ${j + 1}.`,
+              "This creates an empty spot farther left where the key might eventually fit."
+            ),
+            vars: makeVars({ i, j, key: key.value, target: j + 1 }),
+            codeLines: [5, 6],
+            message: "A small empty space opens. The key card keeps walking left."
+          });
+          j--;
+        }
+
+        if (j >= 0) {
+          snapshot(frames, items, {
+            activeIndices: [j, j + 1],
+            sortedIndices: range(0, i - 1),
+            meta: [{ label: "Key card", value: String(key.value) }],
+            logic: makeLogic(
+              "Stop Shifting",
+              `Do we keep going? Is ${items[j].value} > ${key.value}?`,
+              `No. ${items[j].value} is not bigger than ${key.value}.`,
+              "The key has found the wall it should stand next to, so shifting stops here."
+            ),
+            vars: makeVars({ i, j, key: key.value, "arr[j]": items[j].value }),
+            codeLines: [4],
+            message: `${items[j].value} is not bigger than ${key.value}, so the key stops moving left.`
+          });
+        } else {
+          snapshot(frames, items, {
+            focusIndices: [0],
+            sortedIndices: range(0, i - 1),
+            meta: [{ label: "Key card", value: String(key.value) }],
+            logic: makeLogic(
+              "Reached the Front",
+              "Why did we stop walking left?",
+              "j became -1, so there is nothing left to compare.",
+              "That means the key is the new smallest value so far and must go at the very front."
+            ),
+            vars: makeVars({ i, j, key: key.value }),
+            codeLines: [4],
+            message: `${key.value} has reached the very front because nothing smaller was found on the left.`
+          });
+        }
+
+        items[j + 1] = key;
+        snapshot(frames, items, {
+          focusIndices: [j + 1],
+          sortedIndices: range(0, i),
+          meta: [{ label: "Key card", value: String(key.value) }],
+          logic: makeLogic(
+            "Insert the Key",
+            "Where does the key finally go?",
+            `Put ${key.value} into index ${j + 1}.`,
+            "Now every value on the left side is in sorted order again."
+          ),
+          vars: makeVars({ i, j, key: key.value, "insert at": j + 1 }),
+          codeLines: [7],
+          message: `${key.value} drops into place. Now the left side is neatly sorted.`
+        });
+      }
+
+      snapshot(frames, items, {
+        sortedIndices: range(0, n - 1),
+        logic: makeLogic(
+          "Finished",
+          "What tells us insertion sort is done?",
+          "Every index has taken a turn as the key card.",
+          "Because each new key was inserted into the right place, the whole line is now sorted."
+        ),
+        vars: makeVars({ i: "done", j: "done" }),
+        codeLines: [1, 7],
+        message: "All cards are in the correct order. Insertion sort is finished."
+      });
+
+      return frames;
+    }
+
+    function heapifyFrames(items, heapSize, root, totalLength, frames) {
+      let currentRoot = root;
+
+      while (true) {
+        const left = 2 * currentRoot + 1;
+        const right = 2 * currentRoot + 2;
+        let largest = currentRoot;
+        const sortedIndices = range(heapSize, totalLength - 1);
+        const activeIndices = [currentRoot];
+        if (left < heapSize) {
+          activeIndices.push(left);
+        }
+        if (right < heapSize) {
+          activeIndices.push(right);
+        }
+
+        snapshot(frames, items, {
+          activeIndices,
+          focusIndices: [currentRoot],
+          sortedIndices,
+          meta: [{ label: "Heap size", value: String(heapSize) }],
+          logic: makeLogic(
+            "Check This Little Heap",
+            "Which of these three spots should hold the biggest value?",
+            `Compare root index ${currentRoot} with left ${left < heapSize ? left : "none"} and right ${right < heapSize ? right : "none"}.`,
+            "In a max heap, the parent must be at least as large as both children."
+          ),
+          vars: makeVars({
+            root: currentRoot,
+            left: left < heapSize ? left : "none",
+            right: right < heapSize ? right : "none",
+            heapSize
+          }),
+          codeLines: [2, 3],
+          message: "Look at the parent and its children. The biggest one should climb to the top."
+        });
+
+        if (left < heapSize && items[left].value > items[largest].value) {
+          largest = left;
+        }
+        if (right < heapSize && items[right].value > items[largest].value) {
+          largest = right;
+        }
+
+        if (largest === currentRoot) {
+          snapshot(frames, items, {
+            focusIndices: [currentRoot],
+            sortedIndices,
+            meta: [{ label: "Heap size", value: String(heapSize) }],
+            logic: makeLogic(
+              "Heap Rule Satisfied",
+              "Do we need a swap here?",
+              "No. The root is already the biggest among the visible family.",
+              "If the root is already largest, this subtree already behaves like a proper max heap."
+            ),
+            vars: makeVars({
+              root: currentRoot,
+              largest,
+              heapSize
+            }),
+            codeLines: [3],
+            message: "This little mountain already has its biggest number on top."
+          });
+          return;
+        }
+
+        const rootValue = items[currentRoot].value;
+        const childValue = items[largest].value;
+        [items[currentRoot], items[largest]] = [items[largest], items[currentRoot]];
+
+        snapshot(frames, items, {
+          activeIndices: [currentRoot, largest],
+          focusIndices: [largest],
+          sortedIndices,
+          meta: [{ label: "Heap size", value: String(heapSize) }],
+          logic: makeLogic(
+            "Swap With Bigger Child",
+            `Who was bigger, the root or one child?`,
+            `${childValue} was bigger than ${rootValue}, so it climbs to the parent position.`,
+            "This swap repairs the heap rule at the current root, then we continue fixing lower down."
+          ),
+          vars: makeVars({
+            root: currentRoot,
+            largest,
+            heapSize,
+            rootValue,
+            childValue
+          }),
+          codeLines: [4],
+          message: `Swap ${rootValue} and ${childValue} so the bigger number climbs upward.`
+        });
+
+        currentRoot = largest;
+      }
+    }
+
+    function createHeapFrames() {
+      const items = makeItems([4, 10, 3, 5, 1, 8], "heap");
+      const frames = [];
+      const n = items.length;
+
+      snapshot(frames, items, {
+        logic: makeLogic(
+          "Build the Heap",
+          "What happens before any sorting to the end begins?",
+          "We first turn the array into a max heap.",
+          "That guarantees the biggest unsorted value is always at the root, ready to be moved out."
+        ),
+        vars: makeVars({ "last parent": Math.floor(n / 2) - 1, heapSize: n }),
+        codeLines: [1],
+        message: "First we build a max heap, a mountain where the biggest number sits on top."
+      });
+
+      for (let i = Math.floor(n / 2) - 1; i >= 0; i--) {
+        heapifyFrames(items, n, i, n, frames);
+      }
+
+      snapshot(frames, items, {
+        focusIndices: [0],
+        meta: [{ label: "Phase", value: "Heap built" }],
+        logic: makeLogic(
+          "Heap Ready",
+          "Where is the biggest unsorted value now?",
+          `At index 0, because the heap was built successfully.`,
+          "Heap sort now repeatedly sends that biggest root value to the end of the unsorted zone."
+        ),
+        vars: makeVars({ root: 0, heapSize: n, biggest: items[0].value }),
+        codeLines: [1, 5],
+        message: "The heap is ready. The biggest number is now at the front."
+      });
+
+      for (let end = n - 1; end > 0; end--) {
+        const biggest = items[0].value;
+        [items[0], items[end]] = [items[end], items[0]];
+        snapshot(frames, items, {
+          activeIndices: [0, end],
+          sortedIndices: range(end, n - 1),
+          meta: [{ label: "Heap size", value: String(end) }],
+          logic: makeLogic(
+            "Send the Biggest Home",
+            "What do we do with the root now?",
+            `Swap the root value ${biggest} with index ${end}.`,
+            "That places the current biggest number into its final sorted position at the end."
+          ),
+          vars: makeVars({ end, heapSize: end, movedValue: biggest }),
+          codeLines: [5, 6],
+          message: `${biggest} leaves the heap and goes to its final home at the end.`
+        });
+        heapifyFrames(items, end, 0, n, frames);
+      }
+
+      snapshot(frames, items, {
+        sortedIndices: range(0, n - 1),
+        logic: makeLogic(
+          "Finished",
+          "Why is the whole array sorted now?",
+          "Every round removed the biggest remaining value and placed it at the end.",
+          "Once only one element remains in the heap, all other elements are already locked into order."
+        ),
+        vars: makeVars({ heapSize: 1, state: "done" }),
+        codeLines: [5, 6],
+        message: "The mountain has been emptied one biggest number at a time. Heap sort is done."
+      });
+
+      return frames;
+    }
+
+    function createShellFrames() {
+      const items = makeItems([9, 4, 7, 3, 8, 2], "shell");
+      const frames = [];
+      const n = items.length;
+
+      snapshot(frames, items, {
+        logic: makeLogic(
+          "Start",
+          "What makes Shell sort different?",
+          "It does not start with neighbors. It starts with values that are far apart.",
+          "That lets small values travel left in bigger jumps before a final close-up cleanup pass."
+        ),
+        vars: makeVars({ gap: Math.floor(n / 2), n }),
+        codeLines: [1, 2],
+        message: "Shell sort starts by fixing children who are far apart, then slowly works closer together."
+      });
+
+      for (let gap = Math.floor(n / 2); gap > 0; gap = Math.floor(gap / 2)) {
+        snapshot(frames, items, {
+          meta: [{ label: "Gap", value: String(gap) }],
+          logic: makeLogic(
+            "Choose a Gap",
+            "How far apart are the comparisons now?",
+            `The current gap is ${gap}.`,
+            "Every comparison in this round jumps by that many spots instead of looking only at neighbors."
+          ),
+          vars: makeVars({ gap }),
+          codeLines: [1, 2],
+          message: `Now compare numbers that are ${gap} spaces apart.`
+        });
+
+        for (let i = gap; i < n; i++) {
+          const temp = items[i];
+          snapshot(frames, items, {
+            focusIndices: [i],
+            meta: [{ label: "Gap", value: String(gap) }],
+            logic: makeLogic(
+              "Pick the Temp Value",
+              "Which value are we trying to insert into this gap-sorted line?",
+              `temp = ${temp.value} from index ${i}.`,
+              "Shell sort uses insertion-sort style logic, but it walks left in jumps of gap instead of 1."
+            ),
+            vars: makeVars({ gap, i, j: i, temp: temp.value }),
+            codeLines: [3],
+            message: `Pick ${temp.value}. We slide it through the gap-sorted line.`
+          });
+
+          let j = i;
+          while (j >= gap && items[j - gap].value > temp.value) {
+            snapshot(frames, items, {
+              activeIndices: [j - gap, j],
+              meta: [{ label: "Gap", value: String(gap) }],
+              logic: makeLogic(
+                "Compare Across the Gap",
+                `Is arr[j - gap] bigger than temp? Is ${items[j - gap].value} > ${temp.value}?`,
+                `Yes. ${items[j - gap].value} is too big for this position.`,
+                "If the earlier gap-partner is bigger, it must hop right by one whole gap."
+              ),
+              vars: makeVars({ gap, i, j, temp: temp.value, "j-gap": j - gap, "arr[j-gap]": items[j - gap].value }),
+              codeLines: [4],
+              message: `${items[j - gap].value} is too big, so it hops ${gap} spaces to the right.`
+            });
+            items[j] = items[j - gap];
+            snapshot(frames, items, {
+              activeIndices: [j - gap, j],
+              meta: [{ label: "Gap", value: String(gap) }],
+              logic: makeLogic(
+                "Shift by a Gap",
+                "What does Shell sort do after the comparison is true?",
+                `Copy the value from index ${j - gap} into index ${j}.`,
+                "This opens a gap-sized hole farther left so the smaller temp can keep moving."
+              ),
+              vars: makeVars({ gap, i, j, temp: temp.value, target: j }),
+              codeLines: [5, 6],
+              message: "The small number is making a bigger jump than insertion sort would allow."
+            });
+            j -= gap;
+          }
+
+          if (j >= gap) {
+            snapshot(frames, items, {
+              activeIndices: [j - gap, j],
+              meta: [{ label: "Gap", value: String(gap) }],
+              logic: makeLogic(
+                "Stop the Gap Walk",
+                `Do we keep shifting? Is ${items[j - gap].value} > ${temp.value}?`,
+                `No. ${items[j - gap].value} is not bigger than ${temp.value}.`,
+                "That means temp has found the correct place inside this gap-based ordering."
+              ),
+              vars: makeVars({ gap, i, j, temp: temp.value, "j-gap": j - gap, "arr[j-gap]": items[j - gap].value }),
+              codeLines: [4],
+              message: `${items[j - gap].value} is not bigger than ${temp.value}, so this gap-walk stops here.`
+            });
+          } else {
+            snapshot(frames, items, {
+              focusIndices: [0],
+              meta: [{ label: "Gap", value: String(gap) }],
+              logic: makeLogic(
+                "Reached the Start of the Gap Chain",
+                "Why did shifting stop?",
+                `j became ${j}, which is smaller than gap ${gap}.`,
+                "There is no earlier gap-partner to compare with, so temp must land here."
+              ),
+              vars: makeVars({ gap, i, j, temp: temp.value }),
+              codeLines: [4],
+              message: `${temp.value} reached the front of its gap chain, so it must be placed here.`
+            });
+          }
+
+          items[j] = temp;
+          snapshot(frames, items, {
+            focusIndices: [j],
+            meta: [{ label: "Gap", value: String(gap) }],
+            logic: makeLogic(
+              "Place Temp",
+              "Where does temp finally go?",
+              `Put ${temp.value} into index ${j}.`,
+              "This finishes one insertion inside the current gap pattern."
+            ),
+            vars: makeVars({ gap, i, j, temp: temp.value }),
+            codeLines: [7],
+            message: `${temp.value} lands in its gap-sorted spot.`
+          });
+        }
+      }
+
+      snapshot(frames, items, {
+        sortedIndices: range(0, n - 1),
+        logic: makeLogic(
+          "Finished",
+          "Why did the array become fully sorted?",
+          "The gap eventually became 1, which turns the last pass into a normal insertion-style cleanup.",
+          "Because earlier big gaps already reduced long-distance disorder, the final pass finishes quickly."
+        ),
+        vars: makeVars({ gap: 0, state: "done" }),
+        codeLines: [8],
+        message: "After the final gap of 1, everything lines up in order."
+      });
+
+      return frames;
+    }
+
+    function createCountingFrames() {
+      const items = makeItems([4, 2, 2, 1, 3, 0, 4], "count");
+      const frames = [];
+      const n = items.length;
+      const maxValue = Math.max(...items.map((item) => item.value));
+      const counts = new Array(maxValue + 1).fill(0);
+
+      snapshot(frames, items, {
+        aux: makeCountAux(counts, null, "Empty boxes wait for each number."),
+        logic: makeLogic(
+          "Count Instead of Compare",
+          "What is the first big idea here?",
+          "We do not ask which card is bigger. We ask how many of each number exist.",
+          "If the value range is small, counting is enough to rebuild the sorted array later."
+        ),
+        vars: makeVars({ max: maxValue, writeIndex: 0 }),
+        codeLines: [1, 2, 3],
+        message: "Counting sort does not compare cards. It counts how many of each number exist."
+      });
+
+      for (let i = 0; i < n; i++) {
+        counts[items[i].value]++;
+        snapshot(frames, items, {
+          activeIndices: [i],
+          aux: makeCountAux(counts, items[i].value, `Put one stone into box ${items[i].value}.`),
+          logic: makeLogic(
+            "Fill the Count Boxes",
+            "What do we do when we read one array value?",
+            `The value is ${items[i].value}, so count[${items[i].value}] increases by 1.`,
+            "Each box remembers how many times that value appears in the original array."
+          ),
+          vars: makeVars({ i, value: items[i].value, [`count[${items[i].value}]`]: counts[items[i].value] }),
+          codeLines: [3],
+          message: `We saw ${items[i].value}, so box ${items[i].value} gets one more count.`
+        });
+      }
+
+      const valueGroups = [];
+      for (let value = 0; value <= maxValue; value++) {
+        valueGroups[value] = items.filter((item) => item.value === value);
+      }
+
+      let writeIndex = 0;
+      for (let value = 0; value <= maxValue; value++) {
+        if (counts[value] === 0) {
+          snapshot(frames, items, {
+            aux: makeCountAux(counts, value, `Box ${value} is empty, so we skip it.`),
+            logic: makeLogic(
+              "Check the Next Value Box",
+              `Does value ${value} appear in the array?`,
+              `No. count[${value}] is 0.`,
+              "An empty box means that number does not belong in the rebuilt sorted array."
+            ),
+            vars: makeVars({ value, [`count[${value}]`]: counts[value], writeIndex }),
+            codeLines: [4, 5],
+            message: `Count box ${value} is empty, so counting sort skips directly to the next value.`
+          });
+        }
+        while (counts[value] > 0) {
+          items[writeIndex] = valueGroups[value].shift();
+          counts[value]--;
+          snapshot(frames, items, {
+            focusIndices: [writeIndex],
+            sortedIndices: range(0, writeIndex),
+            aux: makeCountAux(counts, value, `Write ${value} back into the next open place.`),
+            logic: makeLogic(
+              "Write Values Back",
+              `What happens while count[${value}] is still positive?`,
+              `Place ${value} into index ${writeIndex}, then decrease count[${value}].`,
+              "We rebuild the array from the smallest value upward, so the finished result is sorted."
+            ),
+            vars: makeVars({ value, writeIndex, [`count[${value}] after write`]: counts[value] }),
+            codeLines: [4, 5, 6],
+            message: `Now we rebuild the array. ${value} goes into the next empty slot.`
+          });
+          writeIndex++;
+        }
+      }
+
+      snapshot(frames, items, {
+        sortedIndices: range(0, n - 1),
+        aux: makeCountAux(counts, null, "All count boxes are empty again because we used every value."),
+        logic: makeLogic(
+          "Finished",
+          "Why is the array sorted now?",
+          "We wrote values back from 0 upward, repeating each one exactly as many times as it appeared.",
+          "Because the rewrite happened in increasing value order, the array ended up sorted."
+        ),
+        vars: makeVars({ writeIndex, state: "done" }),
+        codeLines: [4, 5, 6],
+        message: "The array is rebuilt in order. Counting sort is finished."
+      });
+
+      return frames;
+    }
+
+    function createRadixFrames() {
+      const items = makeItems([21, 13, 45, 11, 32, 27], "radix");
+      const frames = [];
+      const n = items.length;
+      const maxValue = Math.max(...items.map((item) => item.value));
+
+      snapshot(frames, items, {
+        logic: makeLogic(
+          "Start With the Smallest Digit Place",
+          "Which part of each number do we sort first?",
+          "We start with the ones place, then tens, then hundreds.",
+          "Sorting a smaller digit first only works if we keep the previous order stable inside equal buckets."
+        ),
+        vars: makeVars({ max: maxValue, exp: 1 }),
+        codeLines: [1, 2],
+        message: "Radix sort looks at one digit place at a time, starting from the rightmost digit."
+      });
+
+      for (let exp = 1; Math.floor(maxValue / exp) > 0; exp *= 10) {
+        const buckets = Array.from({ length: 10 }, () => []);
+        const name = placeName(exp);
+
+        for (let i = 0; i < n; i++) {
+          const digit = Math.floor(items[i].value / exp) % 10;
+          buckets[digit].push(items[i]);
+          snapshot(frames, items, {
+            activeIndices: [i],
+            meta: [{ label: "Digit place", value: name }],
+            aux: makeBucketAux(buckets, digit, `${name} buckets`, `Read the ${name} digit and drop the number into that bucket.`),
+            logic: makeLogic(
+              "Read One Digit",
+              `What is the ${name} digit of ${items[i].value}?`,
+              `(${items[i].value} / ${exp}) % 10 = ${digit}.`,
+              "That digit chooses which bucket this number waits in during the current pass."
+            ),
+            vars: makeVars({ i, number: items[i].value, exp, [name]: digit, bucket: digit }),
+            codeLines: [2, 3, 4],
+            message: `${items[i].value} has ${digit} in the ${name} place, so it waits in bucket ${digit}.`
+          });
+        }
+
+        const rebuilt = [];
+        for (let digit = 0; digit < buckets.length; digit++) {
+          for (const item of buckets[digit]) {
+            rebuilt.push(item);
+          }
+        }
+
+        items.splice(0, items.length, ...rebuilt);
+        snapshot(frames, items, {
+          meta: [{ label: "Digit place", value: name }],
+          aux: makeBucketAux(buckets, null, `${name} buckets`, "Now collect buckets from 0 to 9 while keeping each bucket's inner order."),
+          logic: makeLogic(
+            "Collect Buckets in Order",
+            "How do the waiting numbers come back to the array?",
+            "We collect bucket 0, then 1, then 2, all the way to 9.",
+            "Because numbers stay in their old order inside each bucket, earlier digit work is preserved."
+          ),
+          vars: makeVars({ exp, "digit place": name, buckets: "0 -> 9" }),
+          codeLines: [5, 6],
+          message: `After collecting the ${name} buckets, the numbers are sorted by that digit.`
+        });
+      }
+
+      snapshot(frames, items, {
+        sortedIndices: range(0, n - 1),
+        logic: makeLogic(
+          "Finished",
+          "Why does sorting by separate digits eventually sort the whole number?",
+          "After every digit place has had a pass, the most important place values have all been respected.",
+          "Stable passes let later, bigger place values decide the final order without breaking earlier ties."
+        ),
+        vars: makeVars({ exp: "done", state: "done" }),
+        codeLines: [2, 6],
+        message: "After ones, tens, and any higher places are handled, the full numbers are sorted."
+      });
+
+      return frames;
+    }
+
+    function mergeFrames(items, left, mid, right, frames) {
+      const leftPart = items.slice(left, mid + 1);
+      const rightPart = items.slice(mid + 1, right + 1);
+
+      snapshot(frames, items, {
+        activeIndices: range(left, right),
+        aux: {
+          title: "Merging Two Neat Groups",
+          note: "We look at the front of both groups and copy back the smaller one each time.",
+          entries: [
+            { label: "Left run", value: leftPart.map((item) => item.value).join(", "), accent: true },
+            { label: "Right run", value: rightPart.map((item) => item.value).join(", "), accent: false }
+          ]
+        },
+        logic: makeLogic(
+          "Start a Merge",
+          "What are we combining now?",
+          `Two already-sorted runs: [${leftPart.map((item) => item.value).join(", ")}] and [${rightPart.map((item) => item.value).join(", ")}].`,
+          "Because each run is already sorted, we only need to compare the front values to build a bigger sorted run."
+        ),
+        vars: makeVars({ left, mid, right, i: 0, j: 0, k: left }),
+        codeLines: [3],
+        message: "Two tidy runs are ready. Now we zip them together into one bigger tidy run."
+      });
+
+      let i = 0;
+      let j = 0;
+      let k = left;
+
+      while (i < leftPart.length && j < rightPart.length) {
+        const leftValue = leftPart[i].value;
+        const rightValue = rightPart[j].value;
+        if (leftValue <= rightValue) {
+          items[k] = leftPart[i];
+          i++;
+        } else {
+          items[k] = rightPart[j];
+          j++;
+        }
+        snapshot(frames, items, {
+          focusIndices: [k],
+          activeIndices: range(left, right),
+          logic: makeLogic(
+            "Compare Run Fronts",
+            `Which front value is smaller: ${leftValue} or ${rightValue}?`,
+            `${Math.min(leftValue, rightValue)} wins and gets copied into the merged run.`,
+            "The smaller front value must come next in sorted order, so we place it and move only that run's pointer."
+          ),
+          vars: makeVars({ leftFront: leftValue, rightFront: rightValue, i, j, k }),
+          codeLines: [4, 5],
+          message: "Write the smaller front number into the growing merged run."
+        });
+        k++;
+      }
+
+      while (i < leftPart.length) {
+        items[k] = leftPart[i];
+        i++;
+        snapshot(frames, items, {
+          focusIndices: [k],
+          activeIndices: range(left, right),
+          logic: makeLogic(
+            "Copy Leftovers From the Left Run",
+            "Why can we copy without more comparisons now?",
+            "The right run is empty, so every remaining left value can be copied directly.",
+            "The remaining values are already sorted within their own run."
+          ),
+          vars: makeVars({ i, j, k, source: "left run" }),
+          codeLines: [6],
+          message: "Only the left run still has numbers, so we copy them over."
+        });
+        k++;
+      }
+
+      while (j < rightPart.length) {
+        items[k] = rightPart[j];
+        j++;
+        snapshot(frames, items, {
+          focusIndices: [k],
+          activeIndices: range(left, right),
+          logic: makeLogic(
+            "Copy Leftovers From the Right Run",
+            "Why can we copy without more comparisons now?",
+            "The left run is empty, so every remaining right value can be copied directly.",
+            "The remaining values are already sorted within their own run."
+          ),
+          vars: makeVars({ i, j, k, source: "right run" }),
+          codeLines: [6],
+          message: "Only the right run still has numbers, so we copy them over."
+        });
+        k++;
+      }
+    }
+
+    function createTimsortFrames() {
+      const items = makeItems([5, 1, 4, 2, 8, 3, 7, 6], "tim");
+      const frames = [];
+      const n = items.length;
+      const runSize = 4;
+
+      snapshot(frames, items, {
+        meta: [{ label: "Run size", value: String(runSize) }],
+        logic: makeLogic(
+          "Break Into Small Runs",
+          "What is the first job in this TimSort-style version?",
+          `Split the array into small runs of size ${runSize}.`,
+          "Small groups are cheap to clean with insertion sort, and later they can be merged into bigger neat groups."
+        ),
+        vars: makeVars({ runSize, n }),
+        codeLines: [1, 2],
+        message: "TimSort begins by cleaning small groups called runs."
+      });
+
+      for (let left = 0; left < n; left += runSize) {
+        const right = Math.min(left + runSize - 1, n - 1);
+        snapshot(frames, items, {
+          activeIndices: range(left, right),
+          meta: [{ label: "Run", value: `${left}-${right}` }],
+          logic: makeLogic(
+            "Choose One Run",
+            `Which part are we sorting right now?`,
+            `The active run is index ${left} to ${right}.`,
+            "This run will be cleaned with insertion-sort style moves before we try any merging."
+          ),
+          vars: makeVars({ left, right, runSize }),
+          codeLines: [2],
+          message: `This chunk from ${left} to ${right} is a small run. We sort it first.`
+        });
+
+        for (let i = left + 1; i <= right; i++) {
+          const key = items[i];
+          let j = i - 1;
+          while (j >= left && items[j].value > key.value) {
+            items[j + 1] = items[j];
+            snapshot(frames, items, {
+              activeIndices: [j, j + 1],
+              meta: [{ label: "Run", value: `${left}-${right}` }],
+              logic: makeLogic(
+                "Insertion Move Inside the Run",
+                `Is ${items[j + 1].value} too big to stay left of key ${key.value}?`,
+                `Yes, so it shifts right inside this small run.`,
+                "TimSort borrows insertion sort for small runs because that is simple and efficient on short ranges."
+              ),
+              vars: makeVars({ left, right, i, j, key: key.value }),
+              codeLines: [2],
+              message: "Inside each small run, TimSort uses insertion sort moves."
+            });
+            j--;
+          }
+          items[j + 1] = key;
+          snapshot(frames, items, {
+            focusIndices: [j + 1],
+            activeIndices: range(left, right),
+            meta: [{ label: "Run", value: `${left}-${right}` }],
+            logic: makeLogic(
+              "Insert Key Into the Run",
+              "Where does the key land inside this run?",
+              `${key.value} goes into index ${j + 1}.`,
+              "After this placement, the sorted portion of the current run grows by one element."
+            ),
+            vars: makeVars({ left, right, i, j, key: key.value, "insert at": j + 1 }),
+            codeLines: [2],
+            message: `${key.value} settles into the correct place inside its run.`
+          });
+        }
+      }
+
+      snapshot(frames, items, {
+        meta: [{ label: "Phase", value: "Merge runs" }],
+        logic: makeLogic(
+          "Switch to Merging",
+          "What happens after every small run is neat?",
+          "Now neighboring runs are merged into bigger sorted runs.",
+          "Merging keeps the whole left-to-right order correct while growing the size of sorted blocks."
+        ),
+        vars: makeVars({ runSize, phase: "merge" }),
+        codeLines: [3, 6],
+        message: "Each little run is tidy. Now bigger tidy runs can be built by merging."
+      });
+
+      for (let size = runSize; size < n; size *= 2) {
+        for (let left = 0; left < n; left += 2 * size) {
+          const mid = Math.min(left + size - 1, n - 1);
+          const right = Math.min(left + 2 * size - 1, n - 1);
+          if (mid < right) {
+            mergeFrames(items, left, mid, right, frames);
+          }
+        }
+      }
+
+      snapshot(frames, items, {
+        sortedIndices: range(0, n - 1),
+        logic: makeLogic(
+          "Finished",
+          "Why is the whole array sorted now?",
+          "Because all small runs were sorted first, then merged again and again until only one run remained.",
+          "One final run covering the whole array means the entire array is sorted."
+        ),
+        vars: makeVars({ finalRun: `0-${n - 1}`, state: "done" }),
+        codeLines: [6],
+        message: "Small neat runs became one big neat run. That is the TimSort idea."
+      });
+
+      return frames;
+    }
+
+    function createGnomeFrames() {
+      const items = makeItems([4, 2, 3, 1, 5], "gnome");
+      const frames = [];
+      const n = items.length;
+      let index = 1;
+
+      snapshot(frames, items, {
+        logic: makeLogic(
+          "Start Walking",
+          "How does the gnome helper behave?",
+          "It walks forward while neighbors are in order, and steps backward after fixing a mistake.",
+          "That back-step lets a small value keep traveling left until it reaches the correct spot."
+        ),
+        vars: makeVars({ index, n }),
+        codeLines: [1, 2],
+        message: "A tiny helper walks along the line. If something is wrong, it swaps and steps back."
+      });
+
+      while (index < n) {
+        snapshot(frames, items, {
+          activeIndices: [Math.max(index - 1, 0), index],
+          focusIndices: [index],
+          logic: makeLogic(
+            "Check the Current Pair",
+            `Are arr[index - 1] and arr[index] in the right order?`,
+            `Check whether ${items[Math.max(index - 1, 0)].value} <= ${items[index].value}.`,
+            "If the pair is already ordered, the helper can safely continue forward."
+          ),
+          vars: makeVars({ index, left: items[Math.max(index - 1, 0)].value, right: items[index].value }),
+          codeLines: [2, 3],
+          message: "Check the current pair. Are they in the right order?"
+        });
+
+        if (index === 0 || items[index].value >= items[index - 1].value) {
+          snapshot(frames, items, {
+            activeIndices: [Math.max(index - 1, 0), index],
+            focusIndices: [index],
+            logic: makeLogic(
+              "Move Forward",
+              "What if the pair is already correct?",
+              "No swap is needed, so the helper moves one step right.",
+              "A correct pair means local order is fine here."
+            ),
+            vars: makeVars({ index, nextIndex: index + 1 }),
+            codeLines: [3],
+            message: "Yes. Move one step forward."
+          });
+          index++;
+        } else {
+          const leftValue = items[index - 1].value;
+          const rightValue = items[index].value;
+          [items[index], items[index - 1]] = [items[index - 1], items[index]];
+          snapshot(frames, items, {
+            activeIndices: [index - 1, index],
+            focusIndices: [index - 1],
+            logic: makeLogic(
+              "Swap and Step Back",
+              `What if the pair is backward? Is ${leftValue} > ${rightValue}?`,
+              `Yes. Swap them, then move back to check the new left neighbor.`,
+              "The swapped smaller value may still need to travel farther left, so the helper revisits the previous spot."
+            ),
+            vars: makeVars({ index, leftValue, rightValue, nextIndex: index - 1 }),
+            codeLines: [4, 5],
+            message: `${leftValue} and ${rightValue} are backward, so they swap and the helper steps back.`
+          });
+          index--;
+        }
+      }
+
+      snapshot(frames, items, {
+        sortedIndices: range(0, n - 1),
+        logic: makeLogic(
+          "Finished",
+          "Why can the helper stop now?",
+          "It reached the end of the array without finding any out-of-order pair that still needed fixing.",
+          "That means every neighboring pair is ordered, so the entire array is sorted."
+        ),
+        vars: makeVars({ index, state: "done" }),
+        codeLines: [2],
+        message: "The helper reached the end without finding trouble. Gnome sort is done."
+      });
+
+      return frames;
+    }
+
+    function createBubbleFrames() {
+      const items = makeItems([5, 1, 4, 2, 3], "bubble");
+      const frames = [];
+      const n = items.length;
+
+      snapshot(frames, items, {
+        logic: makeLogic(
+          "Start a Pass-Based Sort",
+          "What does bubble sort promise after each full pass?",
+          "The biggest unsorted value will end up at the far right of the unsorted zone.",
+          "That is why the green sorted section grows from right to left."
+        ),
+        vars: makeVars({ pass: 1, n }),
+        codeLines: [1, 4],
+        message: "Bubble sort keeps pushing the biggest unsorted number to the far right."
+      });
+
+      for (let pass = 0; pass < n - 1; pass++) {
+        let swapped = false;
+
+        for (let j = 0; j < n - 1 - pass; j++) {
+          snapshot(frames, items, {
+            activeIndices: [j, j + 1],
+            sortedIndices: range(n - pass, n - 1),
+            meta: [{ label: "Pass", value: String(pass + 1) }],
+            logic: makeLogic(
+              "Compare Neighbors",
+              `Is the left neighbor bigger than the right one? Is ${items[j].value} > ${items[j + 1].value}?`,
+              "We check the pair before deciding whether to swap.",
+              "Only a bigger-left, smaller-right pair needs fixing."
+            ),
+            vars: makeVars({ pass: pass + 1, j, left: items[j].value, right: items[j + 1].value, swapped }),
+            codeLines: [1, 2],
+            message: "Look at neighbors. If the left one is bigger, they must swap."
+          });
+
+          if (items[j].value > items[j + 1].value) {
+            const leftValue = items[j].value;
+            const rightValue = items[j + 1].value;
+            [items[j], items[j + 1]] = [items[j + 1], items[j]];
+            swapped = true;
+            snapshot(frames, items, {
+              activeIndices: [j, j + 1],
+              sortedIndices: range(n - pass, n - 1),
+              meta: [{ label: "Pass", value: String(pass + 1) }],
+              logic: makeLogic(
+                "Swap the Backward Pair",
+                `Was ${leftValue} bigger than ${rightValue}?`,
+                `Yes, so they swap places.`,
+                "The larger value bubbles one step to the right, closer to its final home."
+              ),
+              vars: makeVars({ pass: pass + 1, j, leftValue, rightValue, swapped }),
+              codeLines: [3],
+              message: `${leftValue} was bigger than ${rightValue}, so the big number bubbled one step right.`
+            });
+          } else {
+            snapshot(frames, items, {
+              activeIndices: [j, j + 1],
+              sortedIndices: range(n - pass, n - 1),
+              meta: [{ label: "Pass", value: String(pass + 1) }],
+              logic: makeLogic(
+                "Keep the Pair As Is",
+                `Was ${items[j].value} bigger than ${items[j + 1].value}?`,
+                "No, so no swap is needed.",
+                "An already-correct pair is left alone so the algorithm can move to the next neighbors."
+              ),
+              vars: makeVars({ pass: pass + 1, j, left: items[j].value, right: items[j + 1].value, swapped }),
+              codeLines: [2]
+            });
+          }
+        }
+
+        snapshot(frames, items, {
+          sortedIndices: range(n - 1 - pass, n - 1),
+          meta: [{ label: "Pass", value: String(pass + 1) }],
+          logic: makeLogic(
+            "Finish One Pass",
+            "What did this pass accomplish?",
+            `The biggest remaining unsorted value is now fixed at index ${n - 1 - pass}.`,
+            "Every full pass pushes one more large value all the way to the end."
+          ),
+          vars: makeVars({ pass: pass + 1, swapped, "sorted end": n - 1 - pass }),
+          codeLines: [4],
+          message: "One full pass is over. The biggest unsorted number is now locked at the end."
+        });
+
+        if (!swapped) {
+          snapshot(frames, items, {
+            sortedIndices: range(0, n - 1),
+            logic: makeLogic(
+              "Stop Early",
+              "Why can bubble sort quit before finishing every pass?",
+              "Because this pass made zero swaps.",
+              "If no pair needed fixing, the whole array was already sorted."
+            ),
+            vars: makeVars({ pass: pass + 1, swapped }),
+            codeLines: [5],
+            message: "No swaps happened in this pass, so the array is already sorted."
+          });
+          return frames;
+        }
+      }
+
+      snapshot(frames, items, {
+        sortedIndices: range(0, n - 1),
+        logic: makeLogic(
+          "Finished",
+          "Why is bubble sort done now?",
+          "Every pass pushed the next biggest value into its final place.",
+          "After enough passes, there are no unsorted values left."
+        ),
+        vars: makeVars({ pass: "done", state: "done" }),
+        codeLines: [4, 5],
+        message: "All bubbles have floated into place."
+      });
+
+      return frames;
+    }
+
+    const algorithms = {
+      insertion: {
+        label: "Insertion",
+        title: "Insertion Sort",
+        tagline: "Like sliding one playing card into the right place in your hand.",
+        story: "This is the friendliest sort for tiny arrays or arrays that are already almost neat.",
+        watch: "Watch one yellow card travel left while bigger blue cards shift right to make space.",
+        pills: ["Best for tiny arrays", "No extra memory", "Very easy to code", "Stable"],
+        pseudocode: [
+          "for i = 1 to n - 1",
+          "    key = arr[i]",
+          "    j = i - 1",
+          "    while j >= 0 and arr[j] > key",
+          "        arr[j + 1] = arr[j]",
+          "        j = j - 1",
+          "    arr[j + 1] = key"
+        ],
+        createFrames: createInsertionFrames
+      },
+      heap: {
+        label: "Heap",
+        title: "Heap Sort",
+        tagline: "Build a number mountain where the biggest number always sits on top.",
+        story: "Heap sort is a good choice when you want strong worst-case speed without a second array.",
+        watch: "Watch the top bar leave for the end, then see the heap fix itself like a mountain settling.",
+        pills: ["In-place", "Guaranteed O(n log n)", "No extra array", "Not stable"],
+        pseudocode: [
+          "build a max heap from the array",
+          "choose root, left child, and right child",
+          "largest = biggest of root, left, and right",
+          "if largest is not root, swap and heapify again",
+          "swap root with last unsorted element",
+          "shrink heap and heapify the root"
+        ],
+        createFrames: createHeapFrames
+      },
+      shell: {
+        label: "Shell",
+        title: "Shell Sort",
+        tagline: "Fix far-away mistakes first, then close-by mistakes later.",
+        story: "Shell sort helps small values jump left faster than insertion sort would normally allow.",
+        watch: "Watch the gap value shrink. At big gaps, bars leap long distances. At gap 1, the finish looks like insertion sort.",
+        pills: ["In-place", "Usually faster than insertion", "Simple idea", "Not stable"],
+        pseudocode: [
+          "gap = n / 2",
+          "while gap > 0",
+          "    pick arr[i] as temp",
+          "    while j >= gap and arr[j - gap] > temp",
+          "        arr[j] = arr[j - gap]",
+          "        j = j - gap",
+          "    arr[j] = temp",
+          "    gap = gap / 2"
+        ],
+        createFrames: createShellFrames
+      },
+      counting: {
+        label: "Counting",
+        title: "Counting Sort",
+        tagline: "Do not compare cards. Just count how many of each number exist.",
+        story: "Counting sort shines when numbers stay in a small range, like scores from 0 to 100.",
+        watch: "Watch the count boxes fill up first. After that, the array is rebuilt from left to right.",
+        pills: ["Great for small ranges", "Deterministic", "Uses extra memory", "Needs non-negative values here"],
+        pseudocode: [
+          "find the maximum value",
+          "create count[0..max] and fill it with 0",
+          "for each number, increment its count box",
+          "for value = 0 to max",
+          "    while count[value] > 0",
+          "        write value back into the array"
+        ],
+        createFrames: createCountingFrames
+      },
+      radix: {
+        label: "Radix",
+        title: "Radix Sort",
+        tagline: "Sort by digits: ones first, then tens, then hundreds.",
+        story: "Radix sort works well for non-negative integers when you can sort each digit place in a stable way.",
+        watch: "Watch numbers fall into digit buckets, then come back out in bucket order without losing their inner order.",
+        pills: ["Digit by digit", "Stable passes matter", "Uses extra memory", "Great for integers"],
+        pseudocode: [
+          "exp = 1",
+          "while max / exp > 0",
+          "    digit = (number / exp) % 10",
+          "    place the number into that digit bucket",
+          "    collect buckets from 0 to 9 in order",
+          "    exp = exp * 10"
+        ],
+        createFrames: createRadixFrames
+      },
+      timsort: {
+        label: "TimSort",
+        title: "TimSort Idea",
+        tagline: "Clean little groups first, then stitch them into bigger clean groups.",
+        story: "Real TimSort is advanced, but this playground shows the learning-friendly idea behind it.",
+        watch: "Watch short runs become sorted, then see the merge step zipper two neat runs into one.",
+        pills: ["Great for real data", "Uses insertion + merge", "Needs extra memory", "Advanced full version"],
+        pseudocode: [
+          "choose a small run size",
+          "insertion-sort each run",
+          "take two neighboring runs",
+          "compare the front of both runs",
+          "copy the smaller front value into the merged run",
+          "repeat until one big sorted run remains"
+        ],
+        createFrames: createTimsortFrames
+      },
+      gnome: {
+        label: "Gnome",
+        title: "Gnome Sort",
+        tagline: "Walk forward, swap, step back, and try again.",
+        story: "Gnome sort is tiny and easy to explain, even if it is not fast on bigger arrays.",
+        watch: "Watch the helper shuffle backward after each mistake until the local order becomes correct.",
+        pills: ["Tiny code", "Easy to teach", "No extra memory", "Slow on big inputs"],
+        pseudocode: [
+          "index = 1",
+          "while index < n",
+          "    if arr[index] >= arr[index - 1], move forward",
+          "    else swap arr[index] and arr[index - 1]",
+          "    after a swap, move one step backward"
+        ],
+        createFrames: createGnomeFrames
+      },
+      bubble: {
+        label: "Bubble",
+        title: "Bubble Sort",
+        tagline: "Big numbers bubble to the right, one pass at a time.",
+        story: "Bubble sort is famous because it is simple, visual, and great for learning the basics.",
+        watch: "Watch the green sorted zone grow from the right as the largest unsorted bar floats there.",
+        pills: ["Very visual", "Easy for beginners", "No extra memory", "Slow on big inputs"],
+        pseudocode: [
+          "repeat passes from left to right",
+          "compare neighbors arr[j] and arr[j + 1]",
+          "if left > right, swap them",
+          "after one pass, the biggest unsorted value is at the end",
+          "if no swaps happened, stop early"
+        ],
+        createFrames: createBubbleFrames
+      }
+    };
+
+    function buildAlgorithmButtons() {
+      for (const [key, algorithm] of Object.entries(algorithms)) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "algorithm-button";
+        button.textContent = algorithm.label;
+        button.dataset.algorithm = key;
+        button.addEventListener("click", () => {
+          loadAlgorithm(key);
+        });
+        algorithmGrid.appendChild(button);
+      }
+    }
+
+    function updateSelectedButton() {
+      for (const button of algorithmGrid.querySelectorAll(".algorithm-button")) {
+        button.classList.toggle("is-selected", button.dataset.algorithm === currentAlgorithmKey);
+      }
+    }
+
+    function setStoryCard(algorithm) {
+      algoTitle.textContent = algorithm.title;
+      algoTagline.textContent = algorithm.tagline;
+      algoStory.textContent = algorithm.story;
+      algoWatch.textContent = algorithm.watch;
+      algoPills.innerHTML = "";
+      for (const pillText of algorithm.pills) {
+        const pill = document.createElement("span");
+        pill.className = "pill";
+        pill.textContent = pillText;
+        algoPills.appendChild(pill);
+      }
+    }
+
+    function setupBars(frame) {
+      barElements.clear();
+      barStage.innerHTML = "";
+      const count = frame.items.length;
+      const maxValue = Math.max(...frame.items.map((item) => item.value));
+
+      frame.items.forEach((item, index) => {
+        const wrapper = document.createElement("div");
+        wrapper.className = "bar-wrapper";
+        wrapper.style.left = `${(index / count) * 100}%`;
+        wrapper.style.width = `${100 / count}%`;
+
+        const bar = document.createElement("div");
+        bar.className = "bar";
+        bar.style.height = `${26 + (item.value / maxValue) * 74}%`;
+
+        const value = document.createElement("span");
+        value.className = "bar-value";
+        value.textContent = item.value;
+
+        const label = document.createElement("div");
+        label.className = "bar-index";
+        label.textContent = `index ${index}`;
+
+        bar.appendChild(value);
+        wrapper.appendChild(bar);
+        wrapper.appendChild(label);
+        barStage.appendChild(wrapper);
+        barElements.set(item.id, wrapper);
+      });
+    }
+
+    function renderMeta(frame) {
+      metaStrip.innerHTML = "";
+      for (const entry of frame.meta) {
+        const pill = document.createElement("div");
+        pill.className = "meta-pill";
+        pill.textContent = `${entry.label}: ${entry.value}`;
+        metaStrip.appendChild(pill);
+      }
+    }
+
+    function renderLogic(frame, algorithm) {
+      const logic = frame.logic || {};
+      logicPhase.textContent = logic.phase || "Watch the current rule";
+      logicQuestion.textContent = logic.question || "What is the algorithm checking right now?";
+      logicAnswer.textContent = logic.answer || frame.message;
+      logicWhy.textContent = logic.why || algorithm.watch;
+    }
+
+    function renderVars(frame) {
+      const vars = frame.vars && frame.vars.length
+        ? frame.vars
+        : frame.meta.map((entry) => ({ label: entry.label, value: entry.value }));
+
+      varsGrid.innerHTML = "";
+
+      if (!vars.length) {
+        const fallback = document.createElement("div");
+        fallback.className = "var-box";
+
+        const name = document.createElement("div");
+        name.className = "var-name";
+        name.textContent = "State";
+
+        const value = document.createElement("div");
+        value.className = "var-value";
+        value.textContent = "Waiting for the next decision";
+
+        fallback.appendChild(name);
+        fallback.appendChild(value);
+        varsGrid.appendChild(fallback);
+        return;
+      }
+
+      for (const entry of vars) {
+        const box = document.createElement("div");
+        box.className = "var-box";
+
+        const name = document.createElement("div");
+        name.className = "var-name";
+        name.textContent = entry.label;
+
+        const value = document.createElement("div");
+        value.className = "var-value";
+        value.textContent = entry.value;
+
+        box.appendChild(name);
+        box.appendChild(value);
+        varsGrid.appendChild(box);
+      }
+    }
+
+    function renderPseudocode(algorithm, frame) {
+      codeList.innerHTML = "";
+      const activeLines = new Set(frame.codeLines || []);
+
+      algorithm.pseudocode.forEach((line, index) => {
+        const wrapper = document.createElement("div");
+        wrapper.className = "code-line";
+        if (activeLines.has(index + 1)) {
+          wrapper.classList.add("is-active");
+        }
+
+        const number = document.createElement("div");
+        number.className = "code-number";
+        number.textContent = String(index + 1);
+
+        const text = document.createElement("div");
+        text.className = "code-text";
+        text.textContent = line;
+
+        wrapper.appendChild(number);
+        wrapper.appendChild(text);
+        codeList.appendChild(wrapper);
+      });
+    }
+
+    function renderAux(aux) {
+      if (!aux) {
+        auxPanel.classList.add("hidden");
+        auxPanel.innerHTML = "";
+        return;
+      }
+
+      auxPanel.classList.remove("hidden");
+      auxPanel.innerHTML = "";
+
+      const title = document.createElement("h3");
+      title.textContent = aux.title;
+      auxPanel.appendChild(title);
+
+      if (aux.note) {
+        const note = document.createElement("p");
+        note.className = "aux-note";
+        note.textContent = aux.note;
+        auxPanel.appendChild(note);
+      }
+
+      const grid = document.createElement("div");
+      grid.className = "aux-grid";
+
+      for (const entry of aux.entries) {
+        const box = document.createElement("div");
+        box.className = "aux-box";
+        if (entry.accent) {
+          box.classList.add("is-accent");
+        }
+
+        const label = document.createElement("div");
+        label.className = "aux-label";
+        label.textContent = entry.label;
+
+        const value = document.createElement("div");
+        value.className = "aux-value";
+        value.textContent = entry.value;
+
+        box.appendChild(label);
+        box.appendChild(value);
+        grid.appendChild(box);
+      }
+
+      auxPanel.appendChild(grid);
+    }
+
+    function renderFrame(step) {
+      currentStep = step;
+      const frame = currentFrames[step];
+      const algorithm = algorithms[currentAlgorithmKey];
+      const count = frame.items.length;
+      const maxValue = Math.max(...frame.items.map((item) => item.value));
+      const activeSet = new Set(frame.activeIds);
+      const focusSet = new Set(frame.focusIds);
+      const sortedSet = new Set(frame.sortedIds);
+
+      for (let index = 0; index < frame.items.length; index++) {
+        const item = frame.items[index];
+        const wrapper = barElements.get(item.id);
+        const bar = wrapper.querySelector(".bar");
+        const valueLabel = wrapper.querySelector(".bar-value");
+        const indexLabel = wrapper.querySelector(".bar-index");
+
+        wrapper.style.left = `${(index / count) * 100}%`;
+        wrapper.style.width = `${100 / count}%`;
+        wrapper.className = "bar-wrapper";
+
+        if (sortedSet.has(item.id)) {
+          wrapper.classList.add("is-sorted");
+        }
+        if (activeSet.has(item.id)) {
+          wrapper.classList.add("is-active");
+        }
+        if (focusSet.has(item.id)) {
+          wrapper.classList.add("is-focus");
+        }
+
+        bar.style.height = `${26 + (item.value / maxValue) * 74}%`;
+        valueLabel.textContent = item.value;
+        indexLabel.textContent = `index ${index}`;
+      }
+
+      frameSlider.value = String(step);
+      frameValue.textContent = `${step + 1} / ${currentFrames.length}`;
+      stepCount.textContent = `Step ${step + 1} of ${currentFrames.length}`;
+      stepMessage.textContent = frame.message || frame.logic?.answer || frame.logic?.question || "";
+      renderMeta(frame);
+      renderLogic(frame, algorithm);
+      renderVars(frame);
+      renderPseudocode(algorithm, frame);
+      renderAux(frame.aux);
+    }
+
+    function stopPlayback() {
+      isPlaying = false;
+      playButton.textContent = "Play";
+      if (playTimer !== null) {
+        clearTimeout(playTimer);
+        playTimer = null;
+      }
+    }
+
+    function playFromCurrentStep() {
+      stopPlayback();
+      isPlaying = true;
+      playButton.textContent = "Pause";
+
+      const tick = () => {
+        if (!isPlaying) {
+          return;
+        }
+
+        if (currentStep >= currentFrames.length - 1) {
+          stopPlayback();
+          return;
+        }
+
+        renderFrame(currentStep + 1);
+        playTimer = setTimeout(tick, Number(speedSlider.value));
+      };
+
+      playTimer = setTimeout(tick, Number(speedSlider.value));
+    }
+
+    function loadAlgorithm(key) {
+      stopPlayback();
+      currentAlgorithmKey = key;
+      const algorithm = algorithms[key];
+      currentFrames = algorithm.createFrames();
+      setStoryCard(algorithm);
+      updateSelectedButton();
+      frameSlider.min = "0";
+      frameSlider.max = String(currentFrames.length - 1);
+      frameSlider.value = "0";
+      setupBars(currentFrames[0]);
+      renderFrame(0);
+    }
+
+    playButton.addEventListener("click", () => {
+      if (isPlaying) {
+        stopPlayback();
+      } else {
+        playFromCurrentStep();
+      }
+    });
+
+    prevButton.addEventListener("click", () => {
+      stopPlayback();
+      renderFrame(Math.max(0, currentStep - 1));
+    });
+
+    nextButton.addEventListener("click", () => {
+      stopPlayback();
+      renderFrame(Math.min(currentFrames.length - 1, currentStep + 1));
+    });
+
+    restartButton.addEventListener("click", () => {
+      stopPlayback();
+      renderFrame(0);
+    });
+
+    speedSlider.addEventListener("input", () => {
+      speedValue.textContent = `${speedSlider.value} ms`;
+      if (isPlaying) {
+        playFromCurrentStep();
+      }
+    });
+
+    frameSlider.addEventListener("input", () => {
+      stopPlayback();
+      renderFrame(Number(frameSlider.value));
+    });
+
+    buildAlgorithmButtons();
+    speedValue.textContent = `${speedSlider.value} ms`;
+    loadAlgorithm(currentAlgorithmKey);
+  </script>
+</body>
+</html>
